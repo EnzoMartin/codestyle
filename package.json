@@ -1,24 +1,58 @@
 {
   "name": "enzo-codestyle",
-  "version": "7.0.1",
-  "repository": "git@github.com:EnzoMartin/codestyle.git",
-  "description": "Enzo's ESLint configuration",
+  "version": "8.0.0",
+  "description": "Shared static analysis: ESLint flat-config presets, with knip and jscpd as peer tools",
+  "repository": "github:EnzoMartin/codestyle",
   "author": "Enzo Martin <enzo.r.martin@gmail.com>",
+  "license": "MIT",
   "keywords": [
     "eslint",
-    "codestyle"
+    "eslintconfig",
+    "codestyle",
+    "knip",
+    "jscpd"
   ],
-  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./base": "./eslint/base.js",
+    "./react": "./eslint/react.js",
+    "./typescript": "./eslint/typescript.js"
+  },
+  "files": [
+    "eslint/"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --test test/",
+    "lint": "knip --fix --no-exit-code && jscpd --format javascript,jsx,typescript,tsx . && eslint . --fix",
+    "lint:check": "eslint . --max-warnings 0 && knip && knip --production && jscpd --format javascript,jsx,typescript,tsx --exit-code=1 ."
+  },
   "dependencies": {
-    "eslint": "^8.48.0",
-    "eslint-plugin-jsx-a11y": "^6.7.1",
-    "eslint-plugin-node": "^11.1.0",
-    "eslint-plugin-react": "^7.33.2"
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
+    "@eslint-react/eslint-plugin": "^5.30.9",
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^6.1.0",
+    "eslint-plugin-import-x": "^4.20.4",
+    "eslint-plugin-jsdoc": "^65.9.0",
+    "eslint-plugin-jsx-a11y-x": "^0.2.1",
+    "eslint-plugin-n": "^18.6.0",
+    "eslint-plugin-sonarjs": "^4.2.3",
+    "eslint-plugin-unicorn": "^81.0.2",
+    "globals": "^17.15.0",
+    "typescript-eslint": "^8.76.0"
   },
   "peerDependencies": {
-    "eslint": "^8.48.0"
+    "eslint": "^10.17.0",
+    "jscpd": "^5.4.4",
+    "knip": "^6.57.0",
+    "typescript": ">=5.0.0 <6.1.0"
   },
-  "engines": {
-    "node": ">=12.0.0"
+  "devDependencies": {
+    "eslint": "^10.17.0",
+    "jscpd": "^5.4.4",
+    "knip": "^6.57.0",
+    "typescript": "~6.0"
   }
 }
