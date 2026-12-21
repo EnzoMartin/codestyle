@@ -1,3 +1,4 @@
+# line-length, max-complexity and max-args mirror THRESHOLDS in codestyle's eslint/shared.js.
 line-length = 116
 
 [lint]

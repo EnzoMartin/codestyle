@@ -1,7 +1,10 @@
 import react from '@eslint-react/eslint-plugin';
-import stylistic from '@stylistic/eslint-plugin';
 import jsxA11y from 'eslint-plugin-jsx-a11y-x';
-import {JSX_FILES, TSX_FILES} from './shared.js';
+import {
+  IS_ERROR,
+  JSX_FILES,
+  TSX_FILES,
+} from './shared.js';
 
 // Spread this into any later no-restricted-syntax entry for the same files: a later entry replaces it.
 export const domRestrictedSyntax = [
@@ -17,20 +20,20 @@ export const domRestrictedSyntax = [
 ];
 
 const jsxLayout = {
-  '@stylistic/jsx-child-element-spacing': 'error',
-  '@stylistic/jsx-quotes': ['error', 'prefer-double'],
-  '@stylistic/jsx-closing-bracket-location': 'error',
-  '@stylistic/jsx-closing-tag-location': 'error',
-  '@stylistic/jsx-curly-brace-presence': 'error',
-  '@stylistic/jsx-curly-spacing': 'error',
-  '@stylistic/jsx-equals-spacing': 'error',
-  '@stylistic/jsx-first-prop-new-line': ['error', 'multiline'],
-  '@stylistic/jsx-indent-props': ['error', 2],
-  '@stylistic/jsx-max-props-per-line': ['error', {maximum: 1, when: 'multiline'}],
-  '@stylistic/jsx-one-expression-per-line': ['error', {allow: 'single-child'}],
-  '@stylistic/jsx-self-closing-comp': 'error',
-  '@stylistic/jsx-tag-spacing': 'error',
-  '@stylistic/jsx-wrap-multilines': 'error',
+  '@stylistic/jsx-child-element-spacing': IS_ERROR,
+  '@stylistic/jsx-quotes': [IS_ERROR, 'prefer-double'],
+  // line-aligned, because the default aligns with the opening tag and then loops with indent under autofix.
+  '@stylistic/jsx-closing-bracket-location': [IS_ERROR, 'line-aligned'],
+  '@stylistic/jsx-closing-tag-location': [IS_ERROR, 'line-aligned'],
+  '@stylistic/jsx-curly-brace-presence': IS_ERROR,
+  '@stylistic/jsx-curly-spacing': IS_ERROR,
+  '@stylistic/jsx-equals-spacing': IS_ERROR,
+  '@stylistic/jsx-first-prop-new-line': [IS_ERROR, 'multiline'],
+  '@stylistic/jsx-max-props-per-line': [IS_ERROR, {maximum: 1, when: 'multiline'}],
+  '@stylistic/jsx-one-expression-per-line': [IS_ERROR, {allow: 'single-child'}],
+  '@stylistic/jsx-self-closing-comp': IS_ERROR,
+  '@stylistic/jsx-tag-spacing': IS_ERROR,
+  '@stylistic/jsx-wrap-multilines': IS_ERROR,
 };
 
 export default [
@@ -38,24 +41,21 @@ export default [
   {...jsxA11y.configs.recommended, files: JSX_FILES},
   {
     files: JSX_FILES,
-    languageOptions: {parserOptions: {ecmaFeatures: {jsx: true}}},
-    plugins: {'@stylistic': stylistic},
     rules: {
       ...jsxLayout,
       // Raised from warn so the editor shows the severity CI enforces under --max-warnings 0.
-      '@eslint-react/no-array-index-key': 'error',
-      '@eslint-react/exhaustive-deps': 'error',
-      '@eslint-react/web-api-no-leaked-event-listener': 'error',
-      'no-restricted-syntax': ['error', ...domRestrictedSyntax],
+      '@eslint-react/no-array-index-key': IS_ERROR,
+      '@eslint-react/exhaustive-deps': IS_ERROR,
+      '@eslint-react/web-api-no-leaked-event-listener': IS_ERROR,
+      'no-restricted-syntax': [IS_ERROR, ...domRestrictedSyntax],
     },
   },
   {
     files: TSX_FILES,
-    plugins: {'@eslint-react': react},
     rules: {
       // Requires type information; runs on .tsx only, where projectService (from the typescript
       // preset) provides it. Never add this to the JSX_FILES block: it crashes without projectService.
-      '@eslint-react/no-leaked-conditional-rendering': 'error',
+      '@eslint-react/no-leaked-conditional-rendering': IS_ERROR,
     },
   },
 ];

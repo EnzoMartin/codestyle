@@ -9,7 +9,6 @@ permissions:
 
 jobs:
   npm:
-    if: startsWith(github.event.release.tag_name, 'npm-v')
     runs-on: ubuntu-24.04
     environment: npm
     permissions:
@@ -22,24 +21,6 @@ jobs:
           node-version: "26"
           registry-url: "https://registry.npmjs.org"
           package-manager-cache: false
-      - run: npm ci
-      - run: npm test
+      - name: Check that the release tag matches the package version
+        run: test "$GITHUB_REF_NAME" = "v$(npm pkg get version | tr -d '"')"
       - run: npm publish --access public
-
-  pypi:
-    if: startsWith(github.event.release.tag_name, 'pypi-v')
-    runs-on: ubuntu-24.04
-    environment: pypi
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      - run: python -m pip install .
-      - run: python -m unittest discover -s python/tests -t .
-      - run: python -m pip install build
-      - run: python -m build
-      - uses: pypa/gh-action-pypi-publish@release/v1

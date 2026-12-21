@@ -1,7 +1,7 @@
 {
   "name": "enzo-codestyle",
   "version": "8.0.0",
-  "description": "Shared static analysis: ESLint flat-config presets plus a codestyle command running ESLint, knip and jscpd",
+  "description": "Shared static analysis: ESLint flat-config presets, with knip and jscpd as peer tools",
   "repository": "github:EnzoMartin/codestyle",
   "author": "Enzo Martin <enzo.r.martin@gmail.com>",
   "license": "MIT",
@@ -16,25 +16,18 @@
   "exports": {
     "./base": "./eslint/base.js",
     "./react": "./eslint/react.js",
-    "./typescript": "./eslint/typescript.js",
-    "./package.json": "./package.json"
-  },
-  "bin": {
-    "codestyle": "./bin/codestyle.js"
+    "./typescript": "./eslint/typescript.js"
   },
   "files": [
-    "bin/",
-    "eslint/",
-    "lib/"
+    "eslint/"
   ],
   "engines": {
     "node": ">=22.13"
   },
   "scripts": {
     "test": "node --test test/",
-    "lint": "node bin/codestyle.js",
-    "lint:check": "node bin/codestyle.js --check",
-    "lint:python": "python -m enzo_codestyle"
+    "lint": "knip --fix --no-exit-code && jscpd --format javascript,jsx,typescript,tsx . && eslint . --fix",
+    "lint:check": "eslint . --max-warnings 0 && knip && knip --production && jscpd --format javascript,jsx,typescript,tsx --exit-code=1 ."
   },
   "dependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
@@ -48,16 +41,18 @@
     "eslint-plugin-sonarjs": "^4.2.3",
     "eslint-plugin-unicorn": "^81.0.2",
     "globals": "^17.15.0",
-    "jscpd": "^5.4.4",
-    "knip": "^6.57.0",
     "typescript-eslint": "^8.76.0"
   },
   "peerDependencies": {
     "eslint": "^10.17.0",
+    "jscpd": "^5.4.4",
+    "knip": "^6.57.0",
     "typescript": ">=5.0.0 <6.1.0"
   },
   "devDependencies": {
     "eslint": "^10.17.0",
+    "jscpd": "^5.4.4",
+    "knip": "^6.57.0",
     "typescript": "~6.0"
   }
 }

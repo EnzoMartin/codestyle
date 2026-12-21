@@ -22,14 +22,5 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run lint:check
-
-  python:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      - run: python -m pip install .
-      - run: python -m unittest discover -s python/tests -t .
-      - run: python -m enzo_codestyle --check
+      - name: Validate ruff base config loads under pinned ruff
+        run: printf '' | pipx run ruff==0.17.8 check --config ruff/ruff.base.toml -
