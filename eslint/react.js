@@ -1,8 +1,9 @@
 import react from '@eslint-react/eslint-plugin';
-import jsxA11y from 'eslint-plugin-jsx-a11y-x';
+import jsx from './jsx.js';
 import {
   IS_ERROR,
   JSX_FILES,
+  SOURCE_FILES,
   TSX_FILES,
 } from './shared.js';
 
@@ -19,34 +20,23 @@ export const domRestrictedSyntax = [
   },
 ];
 
-const jsxLayout = {
-  '@stylistic/jsx-child-element-spacing': IS_ERROR,
-  '@stylistic/jsx-quotes': [IS_ERROR, 'prefer-double'],
-  // line-aligned, because the default aligns with the opening tag and then loops with indent under autofix.
-  '@stylistic/jsx-closing-bracket-location': [IS_ERROR, 'line-aligned'],
-  '@stylistic/jsx-closing-tag-location': [IS_ERROR, 'line-aligned'],
-  '@stylistic/jsx-curly-brace-presence': IS_ERROR,
-  '@stylistic/jsx-curly-spacing': IS_ERROR,
-  '@stylistic/jsx-equals-spacing': IS_ERROR,
-  '@stylistic/jsx-first-prop-new-line': [IS_ERROR, 'multiline'],
-  '@stylistic/jsx-max-props-per-line': [IS_ERROR, {maximum: 1, when: 'multiline'}],
-  '@stylistic/jsx-one-expression-per-line': [IS_ERROR, {allow: 'single-child'}],
-  '@stylistic/jsx-self-closing-comp': IS_ERROR,
-  '@stylistic/jsx-tag-spacing': IS_ERROR,
-  '@stylistic/jsx-wrap-multilines': IS_ERROR,
-};
-
 export default [
-  {...react.configs.recommended, files: JSX_FILES},
-  {...jsxA11y.configs.recommended, files: JSX_FILES},
+  // JSX layout and accessibility rules (shared with the jsx preset).
+  ...jsx,
+  // Hook and component rules apply to all source files: custom hooks live in .js and .ts files.
+  {...react.configs.recommended, files: SOURCE_FILES},
   {
-    files: JSX_FILES,
+    // Raised from warn so the editor shows the severity CI enforces under --max-warnings 0.
+    files: SOURCE_FILES,
     rules: {
-      ...jsxLayout,
-      // Raised from warn so the editor shows the severity CI enforces under --max-warnings 0.
       '@eslint-react/no-array-index-key': IS_ERROR,
       '@eslint-react/exhaustive-deps': IS_ERROR,
       '@eslint-react/web-api-no-leaked-event-listener': IS_ERROR,
+    },
+  },
+  {
+    files: JSX_FILES,
+    rules: {
       'no-restricted-syntax': [IS_ERROR, ...domRestrictedSyntax],
     },
   },

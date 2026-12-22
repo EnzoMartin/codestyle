@@ -9,10 +9,32 @@ import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {describe, it} from 'node:test';
 import {ESLint} from 'eslint';
+import ts from 'typescript';
 import base from '../eslint/base.js';
+import jsx from '../eslint/jsx.js';
 import react from '../eslint/react.js';
 import {THRESHOLDS} from '../eslint/shared.js';
 import typescript from '../eslint/typescript.js';
+
+// JSX factory that collapses an element tree to a plain joined-text string.
+// Used to compare rendered output before and after autofix without running a browser.
+const H_FACTORY = 'function h(t, p, ...c) { return c.flat(Infinity).join(""); }\n';
+
+/**
+ * Compile JSX source to a runnable ES module using a plain-string jsxFactory.
+ * @param {string} jsxCode - source with JSX expressions
+ * @returns {string} module source with the h factory prepended
+ */
+function compileJsx(jsxCode) {
+  const {outputText} = ts.transpileModule(jsxCode, {
+    compilerOptions: {
+      jsx: ts.JsxEmit.React,
+      jsxFactory: 'h',
+      module: ts.ModuleKind.ESNext,
+    },
+  });
+  return H_FACTORY + outputText;
+}
 
 /**
  * Write a project's files under dir.
@@ -56,6 +78,21 @@ async function lintFixed(presets, code, filePath) {
   });
   const [result] = await eslint.lintText(code, {filePath});
   return result;
+}
+
+/**
+ * Lint+fix JSX code and assert that lintFixed does not change the rendered text.
+ * The exported component must be named `comp`.
+ * @param {string} code - JSX source with `export const comp = ...`
+ * @param {Object} props - passed to comp() after compilation
+ */
+async function assertFixPreservesRendering(code, props) {
+  const fixed = await lintFixed([base, react], code, 'src/View.jsx');
+  const fixedCode = fixed.output ?? code;
+  const url = (src) => `data:text/javascript,${encodeURIComponent(compileJsx(src))}`;
+  const before = (await import(url(code))).comp(props);
+  const after = (await import(url(fixedCode))).comp(props);
+  assert.equal(after, before);
 }
 
 /**
@@ -465,29 +502,6 @@ export function typed(name: string): string {
       assert.deepEqual(result.messages, []);
     });
 
-    it('multi-line JSX element after && autofixes cleanly', async() => {
-      // Mutation (2026-12-21): change '@stylistic/jsx-closing-tag-location' to IS_ERROR (default)
-      // in eslint/react.js.
-      // ✖ multi-line JSX element after && autofixes cleanly (10.8952ms)
-      //   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
-      //   actual: [ { ruleId: '@stylistic/jsx-closing-tag-location', severity: 2,
-      //     message: 'Expected closing tag to match indentation of opening.', line: 6, column: 7 } ]
-      const code = [
-        'export function V({a}) {',
-        '  return (',
-        '    <div>',
-        '      {a && <p>',
-        '        text',
-        '      </p>}',
-        '    </div>',
-        '  );',
-        '}',
-        '',
-      ].join('\n');
-      const result = await lintFixed([base, react], code, 'src/View.jsx');
-      assert.deepEqual(result.messages, []);
-    });
-
     it('comma-joined variable declaration autofixes to separate declarations', async() => {
       // Mutation (2026-12-21): add '@stylistic/one-var-declaration-per-line': IS_ERROR to formatting
       // in eslint/base.js.
@@ -505,6 +519,235 @@ export function typed(name: string): string {
         result.output,
         'export function f() {\n  let a = 1;\n  let b = 2;\n  a++;\n  b++;\n  return a + b;\n}\n',
       );
+    });
+  });
+
+  describe('autofix preserves rendered text', () => {
+    // Verifies that the two absent layout rules are absent: lintFixed must not change rendered output.
+
+    // Mutation A (expression/text cases): add '@stylistic/jsx-one-expression-per-line':
+    // ['error', {allow: 'single-child'}] to jsxLayout in eslint/jsx.js.
+    // ℹ tests 32
+    // ℹ pass 28
+    // ℹ fail 4
+    // ✖ failing tests:
+    // ✖ adjacent text and expressions on one line (31.9987ms)
+    //   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    //   + actual - expected
+    //   + 'Name · Deposit5 · Sale7'
+    //   - 'Name · Deposit 5 · Sale 7'
+    // ✖ nested element between two text nodes (23.7583ms)
+    //   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    //   + actual - expected
+    //   + 'Width =42 units'
+    //   - 'Width = 42 units'
+    // ✖ text, expression, text in multiline JSX (23.2704ms)
+    //   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    //   + actual - expected
+    //   + 'start X middleY'
+    //   - 'start X middle Y'
+    // ✖ trailing expression and space before closing tag of multiline-opening element (16.0158ms)
+    //   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    //   + actual - expected
+    //   + ' total 5'
+    //   - ' total 5 '
+
+    it('adjacent text and expressions on one line', async() => {
+      await assertFixPreservesRendering(
+        'export const comp = ({row}) => <p>{row.name} · Deposit {row.a} · Sale {row.b}</p>;\n',
+        {row: {
+          name: 'Name',
+          a: '5',
+          b: '7',
+        }},
+      );
+    });
+
+    it('nested element between two text nodes', async() => {
+      await assertFixPreservesRendering(
+        'export const comp = ({label, v}) => <p>{label} = <em>{v}</em> units</p>;\n',
+        {label: 'Width', v: 42},
+      );
+    });
+
+    it('text, expression, text in multiline JSX', async() => {
+      await assertFixPreservesRendering(
+        'export const comp = ({a, b}) => (\n  <span>\n    start {a} middle {b}\n  </span>\n);\n',
+        {a: 'X', b: 'Y'},
+      );
+    });
+
+    it('text between multiline-opening and closing tag', async() => {
+      // Mutation B: add '@stylistic/jsx-closing-tag-location': ['error', 'line-aligned']
+      // to jsxLayout in eslint/jsx.js.
+      // ℹ tests 32
+      // ℹ pass 30
+      // ℹ fail 2
+      // ✖ failing tests:
+      // ✖ text between multiline-opening and closing tag (19.5413ms)
+      //   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+      //
+      //   ' ·' !== ' · '
+      // ✖ trailing expression and space before closing tag of multiline-opening element (13.1886ms)
+      //   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+      //   + actual - expected
+      //   + ' total 5'
+      //   - ' total 5 '
+      await assertFixPreservesRendering(
+        'export const comp = () => <strong\n  id="x"\n  title="y"> · </strong>;\n',
+        {},
+      );
+    });
+
+    it('trailing expression and space before closing tag of multiline-opening element', async() => {
+      // Covered by both Mutation A (above) and Mutation B (see 'text between' test).
+      // The two rules fail it independently.
+      await assertFixPreservesRendering(
+        'export const comp = ({n}) => <span\n  id="x"> total {n} </span>;\n',
+        {n: 5},
+      );
+    });
+  });
+
+  describe('react preset hook rules apply to .js and .ts files', () => {
+    // Positive controls: the two hook tests prove @eslint-react rules are wired for .js and .ts.
+    // The negative case (server module) relies on these as its positive control (R2d).
+
+    it('hook in a .js file reports rules-of-hooks and exhaustive-deps', async() => {
+      // Mutation: change files: SOURCE_FILES to files: JSX_FILES for react.configs.recommended
+      // and the severity-override block in eslint/react.js.
+      // ℹ tests 28
+      // ℹ pass 26
+      // ℹ fail 2
+      // ✖ failing tests:
+      // ✖ hook in a .js file reports rules-of-hooks and exhaustive-deps (9.0698ms)
+      //   AssertionError [ERR_ASSERTION]: expected @eslint-react/rules-of-hooks, got: []
+      const code = [
+        "import {useEffect, useEffectEvent} from 'react';",
+        'export function useExample(value, onChange) {',
+        '  const notify = useEffectEvent(onChange);',
+        '  const handlers = {notify, value};',
+        '  useEffect(() => {',
+        '    handlers.notify(handlers.value);',
+        '  }, []);',
+        '}',
+        '',
+      ].join('\n');
+      const result = await lint([base, react], code, 'src/use-example.js');
+      assertReports(result, '@eslint-react/rules-of-hooks');
+      assertReports(result, '@eslint-react/exhaustive-deps');
+    });
+
+    it('hook in a .ts file reports rules-of-hooks and exhaustive-deps', {timeout: 60_000}, async() => {
+      // Mutation: same as the .js case above — change SOURCE_FILES to JSX_FILES.
+      // ℹ tests 28
+      // ℹ pass 26
+      // ℹ fail 2
+      // ✖ failing tests:
+      // ✖ hook in a .ts file reports rules-of-hooks and exhaustive-deps (35.4466ms)
+      //   AssertionError [ERR_ASSERTION]: expected @eslint-react/rules-of-hooks,
+      //   got: ["@typescript-eslint/no-unsafe-assignment","@typescript-eslint/no-unsafe-call",...]
+      const code = [
+        "import {useEffect, useEffectEvent} from 'react';",
+        'export function useExample(value: unknown, onChange: () => void) {',
+        '  const notify = useEffectEvent(onChange);',
+        '  const handlers = {notify, value};',
+        '  useEffect(() => {',
+        '    handlers.notify(handlers.value);',
+        '  }, []);',
+        '}',
+        '',
+      ].join('\n');
+      // TypeScript type annotations require the TS parser; lintTsProject sets up projectService.
+      const result = await lintTsProject(
+        {'src/use-example.ts': code},
+        'src/use-example.ts',
+        [
+          base,
+          react,
+          typescript,
+        ],
+      );
+      assertReports(result, '@eslint-react/rules-of-hooks');
+      assertReports(result, '@eslint-react/exhaustive-deps');
+    });
+
+    it('plain server .js module with no React has no @eslint-react findings', async() => {
+      // Path marker: n/no-process-env fires, proving base+react preset was applied to this file.
+      // Positive control: the two hook tests above confirm @eslint-react rules fire on .js files.
+      const code = [
+        "import {readFileSync} from 'node:fs';",
+        'export function loadConfig(path) {',
+        '  const raw = process.env.CONFIG ?? readFileSync(path, \'utf8\');',
+        '  return JSON.parse(raw);',
+        '}',
+        '',
+      ].join('\n');
+      const result = await lint([base, react], code, 'src/server.js');
+      assertReports(result, 'n/no-process-env'); // path marker: preset ran
+      assertNotReports(
+        result,
+        '@eslint-react/rules-of-hooks',
+        '@eslint-react/exhaustive-deps',
+        '@eslint-react/no-array-index-key',
+      );
+    });
+  });
+
+  describe('[base, jsx] preset', () => {
+    it('clean JSX file reports no messages', async() => {
+      const code = [
+        'export function Greeting() {',
+        '  return (',
+        '    <div className="greeting">',
+        '      <span>Hello</span>',
+        '    </div>',
+        '  );',
+        '}',
+        '',
+      ].join('\n');
+      const result = await lint([base, jsx], code, 'src/View.jsx');
+      assert.deepEqual(result.messages, []);
+      assert.deepEqual(result.usedDeprecatedRules, []);
+    });
+
+    it('single-quoted JSX attribute reports jsx-quotes', async() => {
+      // Mutation: remove '@stylistic/jsx-quotes' from jsxLayout in eslint/jsx.js.
+      // ℹ tests 32
+      // ℹ pass 30
+      // ℹ fail 2 (also breaks the top-level 'single-quoted JSX attribute reports jsx-quotes' test)
+      // ✖ failing tests:
+      // ✖ single-quoted JSX attribute reports jsx-quotes (16.2164ms)
+      //   AssertionError [ERR_ASSERTION]: expected @stylistic/jsx-quotes,
+      //   got: ["@stylistic/brace-style","@stylistic/max-statements-per-line","@stylistic/brace-style"]
+      // ✖ single-quoted JSX attribute reports jsx-quotes (5.0564ms)
+      //   AssertionError [ERR_ASSERTION]: expected @stylistic/jsx-quotes,
+      //   got: ["@stylistic/brace-style","@stylistic/max-statements-per-line","@stylistic/brace-style"]
+      const result = await lint(
+        [base, jsx],
+        "export function Bad() { return <div className='x' />; }\n",
+        'src/View.jsx',
+      );
+      assertReports(result, '@stylistic/jsx-quotes');
+    });
+
+    it('document.createElement in JSX is allowed without react preset', async() => {
+      // Mutation: add 'no-restricted-syntax' with the DOM restriction to eslint/jsx.js.
+      // ℹ tests 32
+      // ℹ pass 31
+      // ℹ fail 1
+      // ✖ failing tests:
+      // ✖ document.createElement in JSX is allowed without react preset (4.5808ms)
+      //   AssertionError [ERR_ASSERTION]: expected no no-restricted-syntax, got: ["no-restricted-syntax"]
+      const code = [
+        'export function mount() {',
+        "  const el = document.createElement('div');",
+        '  return el;',
+        '}',
+        '',
+      ].join('\n');
+      const result = await lint([base, jsx], code, 'src/View.jsx');
+      assertNotReports(result, 'no-restricted-syntax');
     });
   });
 });
