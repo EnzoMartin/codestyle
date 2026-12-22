@@ -35,7 +35,14 @@ export default [
 ];
 ```
 
-Spread only the presets your project uses. `base` covers all JavaScript; add `react` for JSX and `typescript` for TypeScript. `typescript` must come after `base`, and a project with `.tsx` files that uses `react` must also use `typescript`.
+Spread only the presets your project uses:
+
+- `base` — all JavaScript.
+- `jsx` — JSX layout and accessibility rules, for JSX without React.
+- `react` — React component and hook rules; includes `jsx`. Its hook and component rules also check `.js` and `.ts` files, where custom hooks live.
+- `typescript` — TypeScript.
+
+`typescript` must come after `base`, and a project with `.tsx` files that uses `react` must also use `typescript`.
 
 #### Restricted-syntax guard
 
