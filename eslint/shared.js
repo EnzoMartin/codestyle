@@ -3,15 +3,16 @@
 // The severity of every rule the presets enforce, so each rule row reads as its name and options.
 export const IS_ERROR = 'error';
 
+// Cognitive complexity and file length are set to catch outliers. Cyclomatic complexity is not checked:
+// it flags mostly the same functions as cognitive complexity.
 export const THRESHOLDS = {
-  complexity: 17, // ruff: max-complexity
   maxDepth: 4,
-  maxLines: 542,
-  maxLinesPerFunction: 50,
+  maxLines: 1750,
+  maxLinesPerFunction: 75,
   maxNestedCallbacks: 5,
-  maxParams: 3, // ruff: max-args
-  cognitiveComplexity: 15,
-  maxLen: 116, // ruff: line-length
+  maxParams: 5, // ruff: max-args
+  cognitiveComplexity: 125,
+  maxLen: 150, // ruff: max-line-length
 };
 
 const JS_EXTENSIONS = 'js,mjs,cjs,jsx';

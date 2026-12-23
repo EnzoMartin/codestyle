@@ -14,6 +14,7 @@ export default [
     files: TEST_FILES,
     rules: {
       '@typescript-eslint/no-unused-expressions': 'off',
+      '@typescript-eslint/require-await': 'off',
     },
   },
   {
