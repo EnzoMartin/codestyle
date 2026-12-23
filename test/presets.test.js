@@ -96,7 +96,7 @@ async function assertFixPreservesRendering(code, props) {
 }
 
 /**
- * Build a function with exactly `ifs` decision points (complexity = ifs + 1).
+ * Build a function with `ifs` separate if statements (cognitive complexity = ifs).
  * @param {number} ifs
  */
 function makeComplexFn(ifs) {
@@ -288,15 +288,17 @@ export function capitalize(text: string): string {
     assertReports(result, '@stylistic/max-len');
   });
 
-  describe('complexity rule uses THRESHOLDS.complexity', () => {
-    it('a function at THRESHOLDS.complexity decision points reports complexity', async() => {
-      const result = await lint([base], makeComplexFn(THRESHOLDS.complexity), 'src/app.js');
-      assertReports(result, 'complexity');
+  describe('cognitive complexity catches outliers only', () => {
+    const rule = 'sonarjs/cognitive-complexity';
+
+    it('a function above the limit reports', async() => {
+      const code = makeComplexFn(THRESHOLDS.cognitiveComplexity + 1);
+      assertReports(await lint([base], code, 'src/app.js'), rule);
     });
 
-    it('a function below THRESHOLDS.complexity decision points passes', async() => {
-      const result = await lint([base], makeComplexFn(THRESHOLDS.complexity - 1), 'src/app.js');
-      assertNotReports(result, 'complexity');
+    it('a function at the limit passes, whatever its cyclomatic complexity', async() => {
+      const code = makeComplexFn(THRESHOLDS.cognitiveComplexity);
+      assertNotReports(await lint([base], code, 'src/app.js'), rule, 'complexity');
     });
   });
 
@@ -356,48 +358,53 @@ export function f(name) {
     assertReports(result, '@stylistic/jsx-quotes');
   });
 
-  describe('list-style wraps braces and brackets above two items', () => {
-    it('a three-property object on one line reports list-style', async() => {
-      // Mutation 5 (2026-12-21): remove '{}' override from @stylistic/list-style in eslint/base.js.
-      // ℹ tests 16
-      // ℹ pass 15
-      // ℹ fail 1
-      // ✖ failing tests:
-      // ✖ a three-property object on one line reports list-style (8.316ms)
-      //   AssertionError [ERR_ASSERTION]: expected @stylistic/list-style, got: []
-      const result = await lint([base], 'export const point = {x: 1, y: 2, z: 3};\n', 'src/app.js');
-      assertReports(result, '@stylistic/list-style');
+  describe('list-style wraps braces and brackets above five items', () => {
+    const rule = '@stylistic/list-style';
+
+    it('a six-property object on one line reports list-style', async() => {
+      const code = 'export const point = {a: 1, b: 2, c: 3, d: 4, e: 5, f: 6};\n';
+      assertReports(await lint([base], code, 'src/app.js'), rule);
     });
 
-    it('a three-element array on one line reports list-style', async() => {
-      // Mutation 6 (2026-12-21): remove '[]' override from @stylistic/list-style in eslint/base.js.
-      // ℹ tests 16
-      // ℹ pass 15
-      // ℹ fail 1
-      // ✖ failing tests:
-      // ✖ a three-element array on one line reports list-style (7.9653ms)
-      //   AssertionError [ERR_ASSERTION]: expected @stylistic/list-style, got: []
-      const result = await lint([base], 'export const xs = [1, 2, 3];\n', 'src/app.js');
-      assertReports(result, '@stylistic/list-style');
+    it('a six-element array on one line reports list-style', async() => {
+      assertReports(await lint([base], 'export const xs = [1, 2, 3, 4, 5, 6];\n', 'src/app.js'), rule);
     });
 
-    it('two-item objects, two-item arrays, and three-argument calls stay on one line', async() => {
-      // Mutation 7 (2026-12-21): add maxItems: 2 to top-level singleLine in @stylistic/list-style.
-      // ℹ tests 16
-      // ℹ pass 15
-      // ℹ fail 1
-      // ✖ failing tests:
-      // ✖ two items, and a three-argument call, stay on one line (7.4269ms)
-      //   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    it('five-item objects, five-item arrays, and six-argument calls stay on one line', async() => {
       const code = [
-        'export const point = {x: 1, y: 2};',
-        'export const xs = [1, 2];',
-        'export const top = Math.max(1, 2, 3);',
+        'export const point = {a: 1, b: 2, c: 3, d: 4, e: 5};',
+        'export const xs = [1, 2, 3, 4, 5];',
+        'export const top = Math.max(1, 2, 3, 4, 5, 6);',
         '',
       ].join('\n');
-      const result = await lint([base], code, 'src/app.js');
-      assertNotReports(result, '@stylistic/list-style');
+      assertNotReports(await lint([base], code, 'src/app.js'), rule);
     });
+  });
+
+  describe('async function without await', () => {
+    const code = 'export const load = async() => 1;\n';
+
+    it('reports in source and passes in a test', async() => {
+      assertReports(await lint([base], code, 'src/app.js'), 'require-await');
+      assertNotReports(await lint([base], code, 'test/app.test.js'), 'require-await');
+    });
+
+    it('does the same in TypeScript', {timeout: 60_000}, async() => {
+      const sources = {'src/app.ts': code, 'src/app.test.ts': code};
+      const rule = '@typescript-eslint/require-await';
+      assertReports(await lintTsProject(sources, 'src/app.ts'), rule);
+      assertNotReports(await lintTsProject(sources, 'src/app.test.ts'), rule, 'require-await');
+    });
+  });
+
+  it('autofix keeps a named function callback, which can be a constructor', async() => {
+    const code = 'export const make = (wrap) => wrap(function Fake() {\n  return 1;\n});\n';
+    assertNotReports(await lint([base], code, 'src/app.js'), 'prefer-arrow-callback');
+  });
+
+  it('a destructuring stays let when one of its names is reassigned', async() => {
+    const code = 'export function f(o) {\n  let {a, b} = o;\n  a += b;\n  return a;\n}\n';
+    assertNotReports(await lint([base], code, 'src/app.js'), 'prefer-const');
   });
 
   it('a JSX conditional does not crash ESLint under the react preset', async() => {

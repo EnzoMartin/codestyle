@@ -200,4 +200,4 @@ These values have two copies. Change both in the same commit:
 - **The pinned ruff version:** the install command above, and `.github/workflows/ci.yml`, which checks that the base loads under it.
 - **`lint` and `lint:check`:** `package.json`, and the scripts above.
 - **The jscpd limits:** `.jscpd.json`, and the snippet above.
-- **The line length, complexity and parameter limits:** `eslint/shared.js`, and `ruff/ruff.base.toml`.
+- **The line length and parameter limits:** `eslint/shared.js`, and `ruff/ruff.base.toml` (`max-line-length` and `max-args`).

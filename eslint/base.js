@@ -75,19 +75,19 @@ const formatting = {
   '@stylistic/yield-star-spacing': IS_ERROR,
 };
 
-const MAX_TWO_PER_LINE = {singleLine: {maxItems: 2}};
+const MAX_FIVE_PER_LINE = {singleLine: {maxItems: 5}};
 
 const densityAndLayout = {
   // ignoreStrings stays off: it exempts every line holding a string literal.
   '@stylistic/max-len': [IS_ERROR, {code: THRESHOLDS.maxLen, ignoreUrls: true}],
   '@stylistic/max-statements-per-line': IS_ERROR,
   '@stylistic/multiline-ternary': [IS_ERROR, 'always-multiline'],
-  // A list of three or more items may not sit on one line; call arguments and parameters are exempt.
+  // A list of six or more items may not sit on one line; call arguments and parameters are exempt.
   '@stylistic/list-style': [IS_ERROR, {
     singleLine: {spacing: 'never'},
     overrides: {
-      '[]': MAX_TWO_PER_LINE,
-      '{}': MAX_TWO_PER_LINE,
+      '[]': MAX_FIVE_PER_LINE,
+      '{}': MAX_FIVE_PER_LINE,
     },
   }],
   curly: [IS_ERROR, 'all'],
@@ -97,7 +97,6 @@ const densityAndLayout = {
 };
 
 const sizeAndStructure = {
-  complexity: [IS_ERROR, THRESHOLDS.complexity],
   'max-depth': [IS_ERROR, THRESHOLDS.maxDepth],
   'max-lines': [IS_ERROR, {
     max: THRESHOLDS.maxLines,
@@ -119,7 +118,6 @@ const sizeAndStructure = {
 
 const correctness = {
   'array-callback-return': IS_ERROR,
-  'class-methods-use-this': IS_ERROR,
   'consistent-this': IS_ERROR,
   'dot-notation': IS_ERROR,
   eqeqeq: IS_ERROR,
@@ -139,7 +137,6 @@ const correctness = {
   'no-lone-blocks': IS_ERROR,
   'no-lonely-if': IS_ERROR,
   'no-loop-func': IS_ERROR,
-  'no-negated-condition': IS_ERROR,
   'no-new': IS_ERROR,
   'no-new-wrappers': IS_ERROR,
   'no-param-reassign': IS_ERROR,
@@ -163,8 +160,10 @@ const correctness = {
   'no-void': IS_ERROR,
   'object-shorthand': IS_ERROR,
   'operator-assignment': IS_ERROR,
-  'prefer-arrow-callback': IS_ERROR,
-  'prefer-const': IS_ERROR,
+  // A named function can be a constructor, and an arrow function cannot be called with new.
+  'prefer-arrow-callback': [IS_ERROR, {allowNamedFunctions: true}],
+  // One reassigned name keeps the whole destructuring let.
+  'prefer-const': [IS_ERROR, {destructuring: 'all'}],
   'prefer-numeric-literals': IS_ERROR,
   'prefer-object-spread': IS_ERROR,
   'prefer-promise-reject-errors': IS_ERROR,
@@ -260,6 +259,8 @@ export default [
       'n/no-process-env': 'off',
       'n/no-sync': 'off',
       'no-unused-expressions': 'off',
+      // A fake keeps the async signature of what it replaces.
+      'require-await': 'off',
     },
   },
 ];

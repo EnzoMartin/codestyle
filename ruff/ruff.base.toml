@@ -1,14 +1,18 @@
-# line-length, max-complexity and max-args mirror THRESHOLDS in codestyle's eslint/shared.js.
+# The width ruff format wraps at. pycodestyle.max-line-length is the limit that fails.
 line-length = 116
 
 [lint]
 select = ["E", "W", "F", "I", "B", "C90", "SIM", "UP", "RUF", "PGH", "PLR0911", "PLR0912", "PLR0913", "PLR0915"]
 
+# max-line-length and pylint.max-args mirror THRESHOLDS in codestyle's eslint/shared.js.
+[lint.pycodestyle]
+max-line-length = 150
+
 [lint.mccabe]
 max-complexity = 17
 
 [lint.pylint]
-max-args = 3
+max-args = 5
 max-branches = 12
 max-returns = 6
 max-statements = 50
