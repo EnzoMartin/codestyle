@@ -13,6 +13,7 @@ export const THRESHOLDS = {
   maxParams: 5, // ruff: max-args
   cognitiveComplexity: 125,
   maxLen: 150, // ruff: max-line-length
+  maxCommentLen: 200,
 };
 
 const JS_EXTENSIONS = 'js,mjs,cjs,jsx';

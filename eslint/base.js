@@ -38,15 +38,6 @@ const formatting = {
   ],
   '@stylistic/new-parens': IS_ERROR,
   '@stylistic/newline-per-chained-call': [IS_ERROR, {ignoreChainWithDepth: 3}],
-  '@stylistic/no-extra-parens': [
-    IS_ERROR,
-    'all',
-    {
-      ignoreJSX: 'multi-line',
-      returnAssign: false,
-      nestedBinaryExpressions: false,
-    },
-  ],
   '@stylistic/no-floating-decimal': IS_ERROR,
   '@stylistic/no-multiple-empty-lines': IS_ERROR,
   '@stylistic/no-trailing-spaces': IS_ERROR,
@@ -79,7 +70,11 @@ const MAX_FIVE_PER_LINE = {singleLine: {maxItems: 5}};
 
 const densityAndLayout = {
   // ignoreStrings stays off: it exempts every line holding a string literal.
-  '@stylistic/max-len': [IS_ERROR, {code: THRESHOLDS.maxLen, ignoreUrls: true}],
+  '@stylistic/max-len': [IS_ERROR, {
+    code: THRESHOLDS.maxLen,
+    comments: THRESHOLDS.maxCommentLen,
+    ignoreUrls: true,
+  }],
   '@stylistic/max-statements-per-line': IS_ERROR,
   '@stylistic/multiline-ternary': [IS_ERROR, 'always-multiline'],
   // A list of six or more items may not sit on one line; call arguments and parameters are exempt.
@@ -127,7 +122,6 @@ const correctness = {
   'no-array-constructor': IS_ERROR,
   'no-console': 'warn',
   'no-duplicate-imports': IS_ERROR,
-  'no-else-return': IS_ERROR,
   'no-eval': IS_ERROR,
   'no-extra-bind': IS_ERROR,
   'no-extra-label': IS_ERROR,
@@ -171,7 +165,6 @@ const correctness = {
   'prefer-spread': IS_ERROR,
   'prefer-template': IS_ERROR,
   radix: IS_ERROR,
-  'require-await': IS_ERROR,
   'symbol-description': IS_ERROR,
   yoda: IS_ERROR,
 };
@@ -260,8 +253,6 @@ export default [
       'n/no-process-env': 'off',
       'n/no-sync': 'off',
       'no-unused-expressions': 'off',
-      // A fake keeps the async signature of what it replaces.
-      'require-await': 'off',
     },
   },
 ];

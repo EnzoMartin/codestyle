@@ -390,15 +390,36 @@ export function f(name) {
     });
   });
 
+  it('a comment may be longer than code, up to its own limit', async() => {
+    const comment = (length) => `// ${'a '.repeat(length)}`.slice(0, length - 1).concat('.\n');
+    assertNotReports(await lint([base], comment(THRESHOLDS.maxCommentLen), 'src/app.js'), '@stylistic/max-len');
+    assertReports(await lint([base], comment(THRESHOLDS.maxCommentLen + 1), 'src/app.js'), '@stylistic/max-len');
+  });
+
+  it('keeps grouping parentheses and an else after a return', async() => {
+    const code = [
+      'export const pick = (a, b) => {',
+      '  if (a) {',
+      '    return {...(a.x ?? b)};',
+      '  } else if (b) {',
+      '    return !(b.y);',
+      '  } else {',
+      '    return null;',
+      '  }',
+      '};',
+      '',
+    ].join('\n');
+    assertNotReports(await lint([base], code, 'src/app.js'), '@stylistic/no-extra-parens', 'no-else-return');
+  });
+
   describe('async function without await', () => {
     const code = 'export const load = async() => 1;\n';
 
-    it('reports in source and passes in a test', async() => {
-      assertReports(await lint([base], code, 'src/app.js'), 'require-await');
-      assertNotReports(await lint([base], code, 'test/app.test.js'), 'require-await');
+    it('passes in JavaScript, where the rule cannot see that a call returns a promise', async() => {
+      assertNotReports(await lint([base], code, 'src/app.js'), 'require-await');
     });
 
-    it('does the same in TypeScript', {timeout: 60_000}, async() => {
+    it('reports in TypeScript source and passes in a TypeScript test', {timeout: 60_000}, async() => {
       const sources = {'src/app.ts': code, 'src/app.test.ts': code};
       const rule = '@typescript-eslint/require-await';
       assertReports(await lintTsProject(sources, 'src/app.ts'), rule);
