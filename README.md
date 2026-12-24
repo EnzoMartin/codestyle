@@ -19,11 +19,14 @@ npm install --save-dev enzo-codestyle eslint knip jscpd
 Create `eslint.config.js` at your project root and spread the presets that apply. If your `package.json` does not say `"type": "module"`, name the file `eslint.config.mjs`; the presets are ES modules.
 
 ```js
+import {join} from 'node:path';
 import base from 'enzo-codestyle/base';
 import react from 'enzo-codestyle/react';
 import typescript from 'enzo-codestyle/typescript';
+import {includeIgnoreFile} from 'eslint/config';
 
 export default [
+  includeIgnoreFile(join(import.meta.dirname, '.gitignore')),
   ...base,
   ...react,
   ...typescript,
@@ -34,6 +37,8 @@ export default [
   },
 ];
 ```
+
+ESLint does not read `.gitignore` by itself, while knip, jscpd and ruff do. The `includeIgnoreFile` line keeps `lint` out of local folders that CI never sees. The presets also skip `dist`, `build`, `coverage` and `docs` folders at any depth. knip and jscpd do not read the presets, so a project with scripts in `docs` excludes them there too: `"ignore": ["docs/**"]` in both `knip.json` and `.jscpd.json`.
 
 Spread only the presets your project uses:
 
