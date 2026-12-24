@@ -205,6 +205,7 @@ export default [
     '**/dist/**',
     '**/build/**',
     '**/coverage/**',
+    '**/docs/**',
   ]},
   {
     linterOptions: {

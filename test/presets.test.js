@@ -170,6 +170,15 @@ function assertNotReports(result, ...ruleIds) {
 }
 
 describe('preset decisions', () => {
+  it('skips docs folders at any depth, and nothing else that starts with docs', async() => {
+    // Mutation: remove '**/docs/**' from the ignores in eslint/base.js.
+    // ✖ skips docs folders at any depth: expected true, true, false, false; got four times false
+    const eslint = new ESLint({overrideConfigFile: true, overrideConfig: base});
+    const paths = ['docs/build.mjs', 'packages/app/docs/deck.js', 'scripts/docs-audit/run.mjs', 'src/docs.js'];
+    const ignored = await Promise.all(paths.map((path) => eslint.isPathIgnored(path)));
+    assert.deepEqual(ignored, [true, true, false, false]);
+  });
+
   describe('positive controls', () => {
     it('base preset: clean JS file reports no messages', async() => {
       const code = `/**
