@@ -90,7 +90,9 @@ async function lintFixed(presets, code, filePath) {
 async function assertFixPreservesRendering(code, props) {
   const fixed = await lintFixed([base, react], code, 'src/View.jsx');
   const fixedCode = fixed.output ?? code;
-  const url = (src) => `data:text/javascript,${encodeURIComponent(compileJsx(src))}`;
+  const url = (src) => {
+    return `data:text/javascript,${encodeURIComponent(compileJsx(src))}`;
+  };
   const before = (await import(url(code))).comp(props);
   const after = (await import(url(fixedCode))).comp(props);
   assert.equal(after, before);
@@ -101,11 +103,13 @@ async function assertFixPreservesRendering(code, props) {
  * @param {number} ifs
  */
 function makeComplexFn(ifs) {
-  const branches = Array.from({length: ifs}, (_, i) => [
-    `  if (n === ${i}) {`,
-    `    return ${i};`,
-    '  }',
-  ].join('\n')).join('\n');
+  const branches = Array.from({length: ifs}, (_, i) => {
+    return [
+      `  if (n === ${i}) {`,
+      `    return ${i};`,
+      '  }',
+    ].join('\n');
+  }).join('\n');
   return [
     'export function f(n) {',
     branches,
@@ -148,7 +152,9 @@ async function lintTsProject(sources, file, presets = [base, typescript]) {
  * @param {string} ruleId
  */
 function assertReports(result, ruleId) {
-  const ruleIds = result.messages.map((m) => m.ruleId);
+  const ruleIds = result.messages.map((m) => {
+    return m.ruleId;
+  });
   assert.ok(
     ruleIds.includes(ruleId),
     `expected ${ruleId}, got: ${JSON.stringify(ruleIds)}`,
@@ -161,7 +167,9 @@ function assertReports(result, ruleId) {
  * @param {...string} ruleIds
  */
 function assertNotReports(result, ...ruleIds) {
-  const reported = result.messages.map((m) => m.ruleId);
+  const reported = result.messages.map((m) => {
+    return m.ruleId;
+  });
   for (const ruleId of ruleIds) {
     assert.ok(
       !reported.includes(ruleId),
@@ -176,7 +184,9 @@ describe('preset decisions', () => {
     // ✖ skips docs folders at any depth: expected true, true, false, false; got four times false
     const eslint = new ESLint({overrideConfigFile: true, overrideConfig: base});
     const paths = ['docs/build.mjs', 'packages/app/docs/deck.js', 'scripts/docs-audit/run.mjs', 'src/docs.js'];
-    const ignored = await Promise.all(paths.map((path) => eslint.isPathIgnored(path)));
+    const ignored = await Promise.all(paths.map((path) => {
+      return eslint.isPathIgnored(path);
+    }));
     assert.deepEqual(ignored, [true, true, false, false]);
   });
 
@@ -392,7 +402,9 @@ export function f(name) {
   });
 
   it('a comment may be longer than code, up to its own limit', async() => {
-    const comment = (length) => `// ${'a '.repeat(length)}`.slice(0, length - 1).concat('.\n');
+    const comment = (length) => {
+      return `// ${'a '.repeat(length)}`.slice(0, length - 1).concat('.\n');
+    };
     assertNotReports(await lint([base], comment(THRESHOLDS.maxCommentLen), 'src/app.js'), '@stylistic/max-len');
     assertReports(await lint([base], comment(THRESHOLDS.maxCommentLen + 1), 'src/app.js'), '@stylistic/max-len');
   });
@@ -443,7 +455,9 @@ export function f(name) {
     const presets = [base, scripts(['tools/**'])];
     assertNotReports(await lint(presets, code, 'tools/app.js'), ...rules);
     const elsewhere = await lint(presets, code, 'src/app.js');
-    rules.forEach((rule) => assertReports(elsewhere, rule));
+    rules.forEach((rule) => {
+      return assertReports(elsewhere, rule);
+    });
   });
 
   it('knows the injected JSX factory in the jsx preset only', async() => {
@@ -566,6 +580,28 @@ export function typed(name: string): string {
       //     line: 1, column: 18, messageId: 'confusing', endLine: 1, endColumn: 34 } ]
       const result = await lintFixed([base], 'export const f = (a) => a ? 1 : 2;\n', 'src/app.js');
       assert.deepEqual(result.messages, []);
+    });
+
+    it('arrow functions without braces gain braces and a return', async() => {
+      // Mutation (2026-12-25): change 'arrow-body-style' to [IS_ERROR, 'as-needed'] in eslint/base.js.
+      // ℹ tests 44
+      // ℹ pass 43
+      // ℹ fail 1
+      // ✖ arrow functions without braces gain braces and a return (6.5898ms)
+      //   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+      //   actual: undefined,
+      //   expected: 'export const names = (items) => {\n  return items.map((item) => {\n    return item.name;\n  });\n};\n'
+      const code = 'export const names = (items) => items.map((item) => item.name);\n';
+      const result = await lintFixed([base], code, 'src/app.js');
+      assert.deepEqual(result.messages, []);
+      assert.equal(result.output, [
+        'export const names = (items) => {',
+        '  return items.map((item) => {',
+        '    return item.name;',
+        '  });',
+        '};',
+        '',
+      ].join('\n'));
     });
 
     it('multi-line JSX tag after && autofixes cleanly', async() => {
