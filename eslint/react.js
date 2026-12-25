@@ -1,5 +1,5 @@
 import react from '@eslint-react/eslint-plugin';
-import jsx from './jsx.js';
+import {jsxRules} from './jsx.js';
 import {
   IS_ERROR,
   JSX_FILES,
@@ -22,7 +22,7 @@ export const domRestrictedSyntax = [
 
 export default [
   // JSX layout and accessibility rules (shared with the jsx preset).
-  ...jsx,
+  ...jsxRules,
   // Hook and component rules apply to all source files: custom hooks live in .js and .ts files.
   {...react.configs.recommended, files: SOURCE_FILES},
   {

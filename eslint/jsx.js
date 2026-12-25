@@ -18,10 +18,20 @@ const jsxLayout = {
   '@stylistic/jsx-wrap-multilines': IS_ERROR,
 };
 
-export default [
+// The rules without the factory names: React compiles JSX to its own imports.
+export const jsxRules = [
   {...jsxA11y.configs.recommended, files: JSX_FILES},
   {
     files: JSX_FILES,
     rules: jsxLayout,
+  },
+];
+
+export default [
+  ...jsxRules,
+  {
+    // Without React, the bundler injects the JSX factory.
+    files: JSX_FILES,
+    languageOptions: {globals: {h: 'readonly', Fragment: 'readonly'}},
   },
 ];

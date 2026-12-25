@@ -15,6 +15,7 @@ import {
   TEST_FILES,
   THRESHOLDS,
   UNUSED_VARS_OPTIONS,
+  USE_BEFORE_DEFINE_OPTIONS,
 } from './shared.js';
 
 const formatting = {
@@ -115,12 +116,14 @@ const correctness = {
   'array-callback-return': IS_ERROR,
   'consistent-this': IS_ERROR,
   'dot-notation': IS_ERROR,
-  eqeqeq: IS_ERROR,
+  // x == null is the check for null and undefined.
+  eqeqeq: [IS_ERROR, 'always', {null: 'ignore'}],
   'guard-for-in': IS_ERROR,
-  'new-cap': IS_ERROR,
-  'no-alert': 'warn',
+  // Component functions and query operators have capitalised names and are called without new.
+  'new-cap': [IS_ERROR, {capIsNew: false}],
+  'no-alert': IS_ERROR,
   'no-array-constructor': IS_ERROR,
-  'no-console': 'warn',
+  'no-console': IS_ERROR,
   'no-duplicate-imports': IS_ERROR,
   'no-eval': IS_ERROR,
   'no-extra-bind': IS_ERROR,
@@ -138,12 +141,11 @@ const correctness = {
   'no-sequences': IS_ERROR,
   'no-template-curly-in-string': IS_ERROR,
   'no-undef-init': IS_ERROR,
-  'no-undefined': IS_ERROR,
   'no-unmodified-loop-condition': IS_ERROR,
   'no-unneeded-ternary': IS_ERROR,
   'no-unused-expressions': IS_ERROR,
   'no-unused-vars': [IS_ERROR, UNUSED_VARS_OPTIONS],
-  'no-use-before-define': IS_ERROR,
+  'no-use-before-define': [IS_ERROR, USE_BEFORE_DEFINE_OPTIONS],
   'no-useless-call': IS_ERROR,
   'no-useless-computed-key': IS_ERROR,
   'no-useless-concat': IS_ERROR,
@@ -252,6 +254,7 @@ export default [
       'max-nested-callbacks': 'off',
       'n/no-process-env': 'off',
       'n/no-sync': 'off',
+      'no-console': 'off',
       'no-unused-expressions': 'off',
     },
   },

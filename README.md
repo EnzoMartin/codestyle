@@ -22,6 +22,7 @@ Create `eslint.config.js` at your project root and spread the presets that apply
 import {join} from 'node:path';
 import base from 'enzo-codestyle/base';
 import react from 'enzo-codestyle/react';
+import scripts from 'enzo-codestyle/scripts';
 import typescript from 'enzo-codestyle/typescript';
 import {includeIgnoreFile} from 'eslint/config';
 
@@ -30,11 +31,7 @@ export default [
   ...base,
   ...react,
   ...typescript,
-  {
-    // project-specific overrides
-    files: ['bin/**', 'scripts/**'],
-    rules: {'no-console': 'off'},
-  },
+  ...scripts(['bin/**', 'scripts/**']),
 ];
 ```
 
@@ -43,9 +40,12 @@ ESLint does not read `.gitignore` by itself, while knip, jscpd and ruff do. The 
 Spread only the presets your project uses:
 
 - `base` — all JavaScript.
-- `jsx` — JSX layout and accessibility rules, for JSX without React.
+- `jsx` — JSX layout and accessibility rules, for JSX without React. It declares the `h` and `Fragment` names that a bundler injects.
 - `react` — React component and hook rules; includes `jsx`. Its hook and component rules also check `.js` and `.ts` files, where custom hooks live.
 - `typescript` — TypeScript.
+- `scripts(files)` — lets the command-line programs you name print, read their environment, exit and block.
+
+Add your own rules only for what is specific to the project, such as its import boundaries. A setting that two projects repeat belongs in the presets.
 
 `typescript` must come after `base`, and a project with `.tsx` files that uses `react` must also use `typescript`.
 

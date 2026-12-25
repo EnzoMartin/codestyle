@@ -13,6 +13,7 @@ import ts from 'typescript';
 import base from '../eslint/base.js';
 import jsx from '../eslint/jsx.js';
 import react from '../eslint/react.js';
+import scripts from '../eslint/scripts.js';
 import {THRESHOLDS} from '../eslint/shared.js';
 import typescript from '../eslint/typescript.js';
 
@@ -410,6 +411,51 @@ export function f(name) {
       '',
     ].join('\n');
     assertNotReports(await lint([base], code, 'src/app.js'), '@stylistic/no-extra-parens', 'no-else-return');
+  });
+
+  it('allows a null check with ==, a call above the function and a capitalised call', async() => {
+    const code = [
+      'export const read = (x) => (x == null ? undefined : make(Wrap(x)));',
+      '',
+      'function make(value) {',
+      '  return value;',
+      '}',
+      '',
+      'function Wrap(value) {',
+      '  return value;',
+      '}',
+      '',
+    ].join('\n');
+    const result = await lint([base], code, 'src/app.js');
+    assertNotReports(result, 'eqeqeq', 'no-use-before-define', 'new-cap', 'no-undefined');
+    assertReports(await lint([base], 'export const same = (x) => x == 1;\n', 'src/app.js'), 'eqeqeq');
+  });
+
+  it('scripts frees only the named files to print, exit and block', async() => {
+    const code = [
+      'import {readFileSync} from \'node:fs\';',
+      '',
+      'console.log(readFileSync(process.env.INPUT));',
+      'process.exit(1);',
+      '',
+    ].join('\n');
+    const rules = ['no-console', 'n/no-sync', 'n/no-process-env', 'n/no-process-exit'];
+    const presets = [base, scripts(['tools/**'])];
+    assertNotReports(await lint(presets, code, 'tools/app.js'), ...rules);
+    const elsewhere = await lint(presets, code, 'src/app.js');
+    rules.forEach((rule) => assertReports(elsewhere, rule));
+  });
+
+  it('knows the injected JSX factory in the jsx preset only', async() => {
+    const code = 'export const view = () => h(Fragment);\n';
+    assertNotReports(await lint([base, jsx], code, 'src/app.jsx'), 'no-undef');
+    assertReports(await lint([base, react], code, 'src/app.jsx'), 'no-undef');
+  });
+
+  it('treats a nested test folder as tests', async() => {
+    const code = 'console.log(1);\n';
+    assertNotReports(await lint([base], code, 'server/test/helper.js'), 'no-console');
+    assertReports(await lint([base], code, 'server/app.js'), 'no-console');
   });
 
   describe('async function without await', () => {
