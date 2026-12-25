@@ -1,6 +1,6 @@
 {
   "name": "enzo-codestyle",
-  "version": "8.4.0",
+  "version": "8.5.0",
   "description": "Shared static analysis: ESLint flat-config presets, with knip and jscpd as peer tools",
   "repository": "github:EnzoMartin/codestyle",
   "author": "Enzo Martin <enzo.r.martin@gmail.com>",
@@ -17,6 +17,7 @@
     "./base": "./eslint/base.js",
     "./jsx": "./eslint/jsx.js",
     "./react": "./eslint/react.js",
+    "./scripts": "./eslint/scripts.js",
     "./typescript": "./eslint/typescript.js"
   },
   "files": [

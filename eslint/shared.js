@@ -27,12 +27,15 @@ export const TSX_FILES = ['**/*.tsx'];
 export const SOURCE_FILES = [...JS_FILES, ...TS_FILES];
 
 export const TEST_FILES = [
-  'test/**',
-  'tests/**',
+  '**/test/**',
+  '**/tests/**',
   `**/*.test.{${ALL_EXTENSIONS}}`,
 ];
 // Matches files named config.<ext>; does not match eslint.config.js.
 export const APP_CONFIG_FILES = [`**/config.{${ALL_EXTENSIONS}}`];
+
+// A function declaration is hoisted, so its place in the file does not matter.
+export const USE_BEFORE_DEFINE_OPTIONS = {functions: false};
 
 export const UNUSED_VARS_OPTIONS = {
   caughtErrors: 'none',

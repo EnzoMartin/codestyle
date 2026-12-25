@@ -6,6 +6,7 @@ import {
   TEST_FILES,
   TS_FILES,
   UNUSED_VARS_OPTIONS,
+  USE_BEFORE_DEFINE_OPTIONS,
 } from './shared.js';
 
 export default [
@@ -24,7 +25,7 @@ export default [
       'jsdoc/no-types': IS_ERROR,
       '@typescript-eslint/no-unused-vars': [IS_ERROR, UNUSED_VARS_OPTIONS],
       'no-use-before-define': 'off',
-      '@typescript-eslint/no-use-before-define': IS_ERROR,
+      '@typescript-eslint/no-use-before-define': [IS_ERROR, USE_BEFORE_DEFINE_OPTIONS],
     },
   },
 ];
