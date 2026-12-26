@@ -10,7 +10,9 @@ import {
 } from './shared.js';
 
 export default [
-  ...tseslint.configs.recommendedTypeChecked.map((config) => ({...config, files: TS_FILES})),
+  ...tseslint.configs.recommendedTypeChecked.map((config) => {
+    return {...config, files: TS_FILES};
+  }),
   {
     files: TEST_FILES,
     rules: {

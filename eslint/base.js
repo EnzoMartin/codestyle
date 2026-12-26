@@ -86,6 +86,7 @@ const densityAndLayout = {
       '{}': MAX_FIVE_PER_LINE,
     },
   }],
+  'arrow-body-style': [IS_ERROR, 'always'],
   curly: [IS_ERROR, 'all'],
   'one-var': [IS_ERROR, 'never'],
   'sonarjs/no-nested-conditional': IS_ERROR,
