@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -9,6 +10,7 @@ import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {describe, it} from 'node:test';
 import {ESLint} from 'eslint';
+import {getJscpdReport} from 'jscpd';
 import ts from 'typescript';
 import base from '../eslint/base.js';
 import jsx from '../eslint/jsx.js';
@@ -16,6 +18,7 @@ import react from '../eslint/react.js';
 import scripts from '../eslint/scripts.js';
 import {THRESHOLDS} from '../eslint/shared.js';
 import typescript from '../eslint/typescript.js';
+import pkg from '../package.json' with {type: 'json'};
 
 // JSX factory that collapses an element tree to a plain joined-text string.
 // Used to compare rendered output before and after autofix without running a browser.
@@ -177,6 +180,28 @@ function assertNotReports(result, ...ruleIds) {
     );
   }
 }
+
+describe('npm scripts', () => {
+  for (const name of ['lint', 'lint:check']) {
+    it(`${name} detects JavaScript copied into TypeScript`, (t) => {
+      const dir = mkdtempSync(join(tmpdir(), 'codestyle-jscpd-'));
+      t.after(() => {
+        rmSync(dir, {recursive: true, force: true});
+      });
+      const code = makeComplexFn(4);
+      writeProject(dir, {
+        '.jscpd.json': readFileSync(new URL('../.jscpd.json', import.meta.url)),
+        'original.js': code,
+        'copy.ts': code.replace('f(n)', 'f(n: number)'),
+      });
+      const command = pkg.scripts[name].split(' && ').find((step) => {
+        return step.startsWith('jscpd ');
+      });
+      const {duplicates} = getJscpdReport(command.split(' ').slice(1), {cwd: dir});
+      assert.equal(duplicates.length, 1);
+    });
+  }
+});
 
 describe('preset decisions', () => {
   it('skips docs folders at any depth, and nothing else that starts with docs', async() => {

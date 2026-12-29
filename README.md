@@ -80,8 +80,8 @@ A later flat-config entry for a rule completely replaces an earlier one for all 
 ```json
 {
   "scripts": {
-    "lint": "knip --fix --no-exit-code && jscpd --format javascript,jsx,typescript,tsx . && eslint . --fix",
-    "lint:check": "eslint . --max-warnings 0 && knip && knip --production && jscpd --format javascript,jsx,typescript,tsx --exit-code=1 ."
+    "lint": "knip --fix --no-exit-code && jscpd --format javascript,jsx,typescript,tsx --cross-formats js-ts . && eslint . --fix",
+    "lint:check": "eslint . --max-warnings 0 && knip && knip --production && jscpd --format javascript,jsx,typescript,tsx --cross-formats js-ts --exit-code=1 ."
   }
 }
 ```
@@ -92,6 +92,7 @@ Run `npm run lint` locally: it applies every fixer. `lint:check` is for CI only:
 - `knip --production` analyses production code only, so an export used only by tests is reported there.
 - `&&` works in the shell npm uses on every platform. `lint:check` stops at the first failing tool; fix it and run again.
 - `--format` limits jscpd to JavaScript and TypeScript. Without it, jscpd also scans Markdown, YAML and every other format it knows.
+- `--cross-formats js-ts` compares JavaScript, JSX, TypeScript and TSX with one another. This catches code copied from a `.js` file into a `.ts` file, even when the copy adds type annotations.
 
 ### knip
 

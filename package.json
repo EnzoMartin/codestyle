@@ -28,8 +28,8 @@
   },
   "scripts": {
     "test": "node --test test/",
-    "lint": "knip --fix --no-exit-code && jscpd --format javascript,jsx,typescript,tsx . && eslint . --fix",
-    "lint:check": "eslint . --max-warnings 0 && knip && knip --production && jscpd --format javascript,jsx,typescript,tsx --exit-code=1 ."
+    "lint": "knip --fix --no-exit-code && jscpd --format javascript,jsx,typescript,tsx --cross-formats js-ts . && eslint . --fix",
+    "lint:check": "eslint . --max-warnings 0 && knip && knip --production && jscpd --format javascript,jsx,typescript,tsx --cross-formats js-ts --exit-code=1 ."
   },
   "dependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
