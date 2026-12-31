@@ -49,6 +49,27 @@ Add your own rules only for what is specific to the project, such as its import 
 
 `typescript` must come after `base`, and a project with `.tsx` files that uses `react` must also use `typescript`.
 
+#### TypeScript files outside `tsconfig.json`
+
+The `typescript` preset uses type information, so every `.ts` and `.tsx` file must belong to a `tsconfig.json`. ESLint reports "was not found by the project service" for a file that none includes, such as a script or a tool's config file. Fix it in one of two ways:
+
+- **A folder of scripts:** add a `tsconfig.json` in that folder that includes them, or include the folder in the main one.
+- **A few config files:** name them in your own `eslint.config.js`, after the presets:
+
+  ```js
+  {
+    files: ['**/*.ts'],
+    languageOptions: {
+      parserOptions: {
+        projectService: {allowDefaultProject: ['*.config.ts']},
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+  ```
+
+  A file listed there must not be in a `tsconfig.json` too, and the pattern cannot contain `**`.
+
 #### Restricted-syntax guard
 
 If your own config adds `no-restricted-syntax` for JSX files, spread the preset's `domRestrictedSyntax` into it:
