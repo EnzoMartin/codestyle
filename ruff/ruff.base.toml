@@ -1,3 +1,5 @@
+# Another ruff version has different rules, so ruff refuses to run on it.
+required-version = "==0.17.8"
 # The width ruff format wraps at. pycodestyle.max-line-length is the limit that fails.
 line-length = 116
 # A project's own extend-exclude adds to this one.
