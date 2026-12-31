@@ -77,14 +77,7 @@ A later flat-config entry for a rule completely replaces an earlier one for all 
 
 ### Scripts
 
-```json
-{
-  "scripts": {
-    "lint": "knip --fix --no-exit-code && jscpd --format javascript,jsx,typescript,tsx --cross-formats js-ts . && eslint . --fix",
-    "lint:check": "eslint . --max-warnings 0 && knip && knip --production && jscpd --format javascript,jsx,typescript,tsx --cross-formats js-ts --exit-code=1 ."
-  }
-}
-```
+Copy `lint` and `lint:check` from this repository's [`package.json`](https://github.com/EnzoMartin/codestyle/blob/master/package.json) into yours, unchanged.
 
 Run `npm run lint` locally: it applies every fixer. `lint:check` is for CI only: it runs the same rules without fixing and fails on any finding.
 
@@ -92,7 +85,7 @@ Run `npm run lint` locally: it applies every fixer. `lint:check` is for CI only:
 - `knip --production` analyses production code only, so an export used only by tests is reported there.
 - `&&` works in the shell npm uses on every platform. `lint:check` stops at the first failing tool; fix it and run again.
 - `--format` limits jscpd to JavaScript and TypeScript. Without it, jscpd also scans Markdown, YAML and every other format it knows.
-- `--cross-formats js-ts` compares JavaScript, JSX, TypeScript and TSX with one another. This catches code copied from a `.js` file into a `.ts` file, even when the copy adds type annotations.
+- `--cross-formats js-ts` compares JavaScript, JSX, TypeScript and TSX with one another. This catches code copied from a `.js` file into a `.ts` file, even when the copy adds type annotations. Without it, jscpd does not even compare `.js` files with `.jsx` files.
 
 ### knip
 
@@ -115,14 +108,7 @@ knip follows imports, so three things need declaring:
 
 ### Duplication
 
-jscpd discovers an optional `.jscpd.json` at the project root; without it jscpd uses its defaults. These values report any duplicated block of 45 tokens across 5 lines or more:
-
-```json
-{
-  "minTokens": 45,
-  "minLines": 5
-}
-```
+Copy this repository's [`.jscpd.json`](https://github.com/EnzoMartin/codestyle/blob/master/.jscpd.json) to your project root. Without it, jscpd uses its own defaults.
 
 **Run from inside a git checkout.** jscpd honours `.gitignore` only inside a git repository; outside one it also scans `node_modules`.
 
@@ -132,10 +118,10 @@ The ruff base is a plain file in this repository, `ruff/ruff.base.toml`. ruff's 
 
 ### Install
 
-Install the versions the base is verified against:
+Install jscpd and the ruff version that `required-version` names in [`ruff/ruff.base.toml`](https://github.com/EnzoMartin/codestyle/blob/master/ruff/ruff.base.toml). Any other version stops with an error.
 
 ```
-pip install ruff==0.17.8 "jscpd~=5.4.4"
+pip install ruff==<version> jscpd
 ```
 
 ### Configure
@@ -200,10 +186,3 @@ Before the first release:
 1. Create the GitHub environment `npm` in this repository's settings.
 2. On npmjs.com, open the settings of `enzo-codestyle` and add a trusted publisher for workflow file `release.yml` and environment `npm`. Under "Allowed actions", also allow `npm publish`; by default npm allows only `npm stage publish`.
 3. Publish the release within two days. npm checks the configuration only on its first successful publish. An unused one expires, and has to be deleted and created again.
-
-These values have two copies. Change both in the same commit:
-
-- **The pinned ruff version:** the install command above, and `.github/workflows/ci.yml`, which checks that the base loads under it.
-- **`lint` and `lint:check`:** `package.json`, and the scripts above.
-- **The jscpd limits:** `.jscpd.json`, and the snippet above.
-- **The line length and parameter limits:** `eslint/shared.js`, and `ruff/ruff.base.toml` (`max-line-length` and `max-args`).
